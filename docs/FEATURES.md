@@ -57,11 +57,11 @@ Done when one `npx skills add` gives a fresh T3 thread on Claude, on Codex and o
 - the deep-mode policy for each provider that has one, such as Claude's `ultracode`. The default is on for a child only when the parent has it and the role is heavy.
 - the reasoning budget
 
-It writes the answers to `~/.pstack/models.md`, one line per role, and every provider reads that file before it picks a model for a role. A role value names the provider, the model and the effort:
+It writes the answers to `~/.pstack/models.md`, one line per role, and every provider reads that file before it picks a model for a role. A role value names the provider, the model and the effort. `-latest` picks the newest version when a run starts, so a new version needs no re-run:
 
 ```
-bug-fix: claudeAgent/claude-opus-5-5 high
-interrogate reviewers: claudeAgent/claude-fable-5-2 high, codex/gpt-6.2-sol xhigh, inherit-parent
+bug-fix: claudeAgent/claude-opus-latest high
+interrogate reviewers: claudeAgent/claude-fable-latest high, codex/gpt-sol-latest xhigh, inherit-parent
 ```
 
 No user's answers live in this repository. With one provider, panels run same-vendor seats and say the vendor check did not run.

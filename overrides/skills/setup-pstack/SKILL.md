@@ -17,15 +17,17 @@ From the result, keep each provider whose `canRunChildTask` is true and whose `c
 
 The effort ladder is `low` < `medium` < `high` < `xhigh`. No role runs above `xhigh`, so drop `max`, `ultra`, `ultrathink`, `persistent` and any other value above it. A model whose highest value is below `xhigh`, such as `high`, tops out there.
 
+Write each model as `<name>-latest`, such as `claude-opus-latest`, so a new version needs no re-run. The T3 adapter's Models section defines the name and how a run resolves it. Write an exact id only when the user asks to pin a version.
+
 Never write a provider or model that this result does not list. `inherit-parent` is always valid. Treat `auto` as `inherit-parent`.
 
 ### 2. Load current state
 
-If `~/.pstack/models.md` exists, read it. Its `# budget` line, its `# use` and `# avoid` lines, its `# deep` lines and its role values are the current choices.
+If `~/.pstack/models.md` exists, read it. Its `# budget` line, its `# use` and `# avoid` lines, its `# deep` lines and its role values are the current choices. If its `# format` line is `t3-1`, setup wrote exact ids that the user did not ask to pin, so change each one to its `-latest` form and say so in step 4. In a `t3-2` file an exact id is a pin, so keep it.
 
 If it does not exist, look for a models rule from an earlier pstack install: `~/.cursor/rules/pstack-models.mdc`, `~/.claude/rules/pstack-models.md` or `~/.codex/pstack-models.md`. If more than one exists, name each file with its budget and role values, and ask which one to start from, or to start from the step 4 defaults. Never merge two files. If the user picks the defaults, convert nothing and treat the old values as no current choice.
 
-Convert each value you can into the step 5 form: a `claude-opus-*`, `claude-fable-*`, `claude-sonnet-*` or `claude-haiku-*` slug, or the short form `opus`, `fable`, `sonnet` or `haiku`, becomes that Claude model on the provider that lists it; a `gpt-*` slug becomes that model on the provider that lists it; a `gemini-*` slug becomes that Gemini model on the provider that lists it. The effort is the effort token of the old value, and a trailing `fast` drops. A value whose model no provider lists needs a choice in step 3. Tell the user which file you converted and list every value that needs a choice.
+Convert each value you can into the step 5 form: a `claude-opus-*`, `claude-fable-*`, `claude-sonnet-*` or `claude-haiku-*` slug, or the short form `opus`, `fable`, `sonnet` or `haiku`, becomes that Claude model on the provider that lists it; a `gpt-*` slug becomes that model on the provider that lists it; a `gemini-*` slug becomes that Gemini model on the provider that lists it. Write each as its `-latest` form. The effort is the effort token of the old value, and a trailing `fast` drops. A value whose model no provider lists needs a choice in step 3. Tell the user which file you converted and list every value that needs a choice.
 
 A role line whose role is not in step 5 is from a retired role. Drop it and tell the user.
 
@@ -69,39 +71,40 @@ When a family has no model in use:
 - In a single-model role, use `inherit-parent`.
 - In a panel list, replace the entry with the strongest model in use from a vendor the list does not yet have. If no other vendor is in use, use another model or effort from the parent's own provider, and tell the user that this panel runs same-vendor seats, so its vendor check does not run.
 
-Show every role with its value, and the values step 2 replaced or dropped. Ask whether to accept them or change specific roles. Offer the models in use, each at `xhigh` or below, and `inherit-parent`. For a panel role the value is a list, one seat per entry, and `inherit-parent` entries count as seats. `arena cross-judge pool` is ordered by preference: arena tries only entries from a vendor other than the parent's, in list order, and an `inherit-parent` entry never judges.
+Show every role with its value and the version each `-latest` resolves to today, and the values step 2 replaced or dropped. Ask whether to accept them or change specific roles. Offer the models in use, each at `xhigh` or below, and `inherit-parent`. For a panel role the value is a list, one seat per entry, and `inherit-parent` entries count as seats. `arena cross-judge pool` is ordered by preference: arena tries only entries from a vendor other than the parent's, in list order, and an `inherit-parent` entry never judges.
 
 ### 5. Validate and write
 
-Every value must name a provider and model that step 1 recorded, with an effort that model lists, at `xhigh` or below. `inherit-parent` always passes. If a value fails, ask again for that role.
+Every value must name a provider and model that step 1 recorded, with an effort that model lists. A `-latest` value passes when it resolves to a recorded model, and its effort is checked against that model. Every effort is at `xhigh` or below. `inherit-parent` always passes. If a value fails, ask again for that role.
 
 Write `~/.pstack/models.md`, creating `~/.pstack/` if needed. Overwrite the whole file so a re-run stays idempotent. Shape:
 
 ```
 # pstack model configuration for T3 Code. One line per role. Delete a line to fall back to the skill default.
-# A value is `<provider>/<model> <effort>`, with the ids that orchestrator_capabilities lists, or `inherit-parent`: the parent's provider, model and effort.
+# A value is `<provider>/<model> <effort>`, with ids from orchestrator_capabilities, or `inherit-parent`: the parent's provider, model and effort.
+# `<name>-latest` is the newest version of that model the provider lists when a run starts. An exact id pins one version.
 # A panel list runs one seat per entry. `inherit-parent` entries count as seats.
-# format: t3-1
+# format: t3-2
 # budget: large (xhigh)
 # use: claudeAgent, codex, antigravity
 # avoid:
 # deep: claudeAgent ultracode parent-heavy
-feature, refactoring: claudeAgent/claude-opus-5-5 xhigh
-bug-fix: claudeAgent/claude-opus-5-5 xhigh
-perf-issue: claudeAgent/claude-opus-5-5 xhigh
-hillclimb: claudeAgent/claude-opus-5-5 xhigh
-judgment and prose: claudeAgent/claude-opus-5-5 xhigh
-arena runners: claudeAgent/claude-fable-5-2 high, claudeAgent/claude-opus-5-5 high, antigravity/gemini-4-neon xhigh
-arena cross-judge pool: claudeAgent/claude-opus-5-5 high, antigravity/gemini-4-neon xhigh
-swarm workers: claudeAgent/claude-opus-5-5 high
-interrogate reviewers: claudeAgent/claude-fable-5-2 high, claudeAgent/claude-opus-5-5 high, antigravity/gemini-4-neon xhigh
+feature, refactoring: claudeAgent/claude-opus-latest xhigh
+bug-fix: claudeAgent/claude-opus-latest xhigh
+perf-issue: claudeAgent/claude-opus-latest xhigh
+hillclimb: claudeAgent/claude-opus-latest xhigh
+judgment and prose: claudeAgent/claude-opus-latest xhigh
+arena runners: claudeAgent/claude-fable-latest high, claudeAgent/claude-opus-latest high, antigravity/gemini-neon-latest xhigh
+arena cross-judge pool: claudeAgent/claude-opus-latest high, antigravity/gemini-neon-latest xhigh
+swarm workers: claudeAgent/claude-opus-latest high
+interrogate reviewers: claudeAgent/claude-fable-latest high, claudeAgent/claude-opus-latest high, antigravity/gemini-neon-latest xhigh
 ```
 
-The ids above are examples. Write the ids that step 1 recorded. Write one `# deep` line per provider that step 3(c) asked about. Leave an earlier rule file in place, and tell the user that pstack in T3 no longer reads it.
+The models above are examples. Write the providers and models that step 1 recorded. Write one `# deep` line per provider that step 3(c) asked about. Leave an earlier rule file in place, and tell the user that pstack in T3 no longer reads it.
 
 ### 6. Confirm
 
-Tell the user the file was written and that new threads use it. Re-running this skill updates it.
+Tell the user the file was written and that new threads use it. A new version of a model needs no re-run. Re-running this skill changes providers, models, budget or deep mode.
 
 ### 7. Offer a verification skill (optional)
 
