@@ -21,7 +21,7 @@ Open a todolist with one entry per phase before launching anything.
 
 1. State the done predicate and the artifact or report the swarm must return.
 2. Choose the shape. Partition into slices, race N workers on identical briefs, or mix both. For a race or mixed shape, declare `first pass`, `rank all`, or `best-of` before spawning.
-3. Pick the worker model from the `swarm workers` line in `~/.pstack/models.md`, mapped with the Models rows of the T3 adapter. The default is `claude-opus-5-5-high-fast`. For `auto` or `inherit-parent`, the workers run on the parent model and effort. Otherwise resolve the model with Seats step 2 of the T3 adapter, which skips avoided, disabled and unlisted providers, and say what moved. For a model race, name each arm's model up front. Pick each subagent's reasoning level for the job, per the Subagents section of the **pst3-poteto-mode** skill.
+3. Pick the worker model from the `swarm workers` line in `~/.pstack/models.md`, mapped with the Models rows of the T3 adapter. The default is `claude-opus-latest-high-fast`. For `auto` or `inherit-parent`, the workers run on the parent model and effort. Otherwise resolve the model with Seats step 2 of the T3 adapter, which skips avoided, disabled and unlisted providers, and say what moved. For a model race, name each arm's model up front. Pick each subagent's reasoning level for the job, per the Subagents section of the **pst3-poteto-mode** skill.
 4. Give each worker its own writable output when it writes. When workers verify or measure commits, each brief names the exact SHAs. A measurement brief also names the method (sample count, what one sample is, order). The worker records both in its result.
 
 ## Phase B: Fan out
