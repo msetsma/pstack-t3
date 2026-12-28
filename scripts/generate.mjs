@@ -37,6 +37,7 @@ const T3_WORKFLOWS_PATH = "t3-workflows";
 const SKILLS = join(PSTACK, "skills");
 const DIST = args.out ? absolute(args.out) : join(ROOT, "dist");
 const HARNESS_SKILL = "pstack-harness";
+const ADAPTER_PATH = `skills/${HARNESS_SKILL}/t3.md`;
 const GUIDE = "docs/guide";
 const AUTOMATIONS = "automations";
 const UPSTREAM_GITHUB = "https://github.com/cursor/plugins";
@@ -74,6 +75,20 @@ function prefixNames(text) {
     .replace(new RegExp(`(?<![\\w.>:/-])/(${names})(?![\\w/-]|\\.\\w)`, "g"), (_, name) => `/${shippedName(name)}`)
     .replace(new RegExp(`\\*\\*(${names})\\*\\*`, "g"), (_, name) => `**${shippedName(name)}**`)
     .replace(new RegExp(`((?<!pstack/)\\bskills/|<skills>/|\`\\.\\./)(${names})(?=[/"\`])`, "g"), (_, before, name) => `${before}${shippedName(name)}`);
+}
+
+// Upstream writes each default model with a version, such as `claude-opus-5-5-high-fast` and "Opus 5.5". Shipped text
+// names the model without one, as `claude-opus-latest-high-fast` and "Opus", so a default never points at an old
+// version. The adapter's Models section says how a run resolves `-latest`. The adapter itself keeps its versioned
+// examples.
+const VERSION = "\\d+(?:[.-]\\d+)*";
+const CLAUDE_FAMILIES = "opus|fable|sonnet|haiku";
+function latestModels(text) {
+  return text
+    .replace(new RegExp(`\\bclaude-(${CLAUDE_FAMILIES})-${VERSION}(?!\\w|[.-]\\d)`, "g"), "claude-$1-latest")
+    .replace(new RegExp(`\\b(gemini|gpt|grok)-${VERSION}(?:-(?!(?:low|medium|high|xhigh|max|fast)\\b)([a-z]+))?(?!\\w|[.-]\\d|-\\*)`, "g"), (_, vendor, variant) => `${vendor}${variant ? `-${variant}` : ""}-latest`)
+    .replace(new RegExp(`\\b(${CLAUDE_FAMILIES}) ${VERSION}(?!\\w|[.-]\\d)`, "gi"), "$1")
+    .replace(new RegExp(`\\b(gemini|gpt|grok) ${VERSION}(?!\\w|[.-]\\d)`, "gi"), "$1");
 }
 
 function classify(skill) {
@@ -197,7 +212,7 @@ function renderDist(classes) {
   // An override replaces the text, not the mode: a script stays executable when upstream ships it so.
   for (const [path, entry] of overrides.files) files.set(path, { ...entry, executable: entry.executable || files.get(path)?.executable === true });
   files.set(`skills/${HARNESS_SKILL}/SKILL.md`, { bytes: Buffer.from(harnessSkill()), executable: false });
-  files.set(`skills/${HARNESS_SKILL}/t3.md`, file(T3_ADAPTER));
+  files.set(ADAPTER_PATH, file(T3_ADAPTER));
   const line =
     `In T3 Code, read [the T3 adapter](../${HARNESS_SKILL}/t3.md) once per session before you follow this skill. ` +
     `It maps the Cursor names in pstack skills to T3 Code.`;
@@ -226,7 +241,7 @@ function renderDist(classes) {
         return link;
       });
       const named = /^skills\/[^/]+\/SKILL\.md$/.test(path) ? text.replace(/^name:.*$/m, `name: ${shippedName(path.split("/")[1])}`) : text;
-      entry.bytes = Buffer.from(prefixNames(named));
+      entry.bytes = Buffer.from(prefixNames(path === ADAPTER_PATH ? named : latestModels(named)));
     } else if (path.startsWith(`${T3_WORKFLOWS_PATH}/`)) {
       entry.bytes = Buffer.from(prefixNames(entry.bytes.toString("utf8")));
     }

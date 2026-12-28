@@ -89,6 +89,32 @@ test("prefixes the commands, skill references, paths and links in shipped text",
   );
 });
 
+// An adapter with a row for each model slug, as the lint asks, and a versioned example of its own.
+const MODEL_ADAPTER = `${VALID["t3.md"]}| A \`claude-\`, \`gpt-\` or \`grok-\` slug | \`claude-opus-5-5\` is \`claude-opus\`. |\n`;
+const shippedModels = (body) => {
+  const { status, stdout, seen } = generate(
+    { "pstack/skills/beta/SKILL.md": skill("beta", body), "t3.md": MODEL_ADAPTER },
+    { inspect: (dist) => ({ skill: readFileSync(join(dist, "skills/pst3-beta/SKILL.md"), "utf8"), adapter: readFileSync(join(dist, "skills/pst3-pstack-harness/t3.md"), "utf8") }) },
+  );
+  assert.equal(status, 0, stdout);
+  return seen;
+};
+
+test("names each model in shipped text without its version", () => {
+  const text = shippedModels("Use `claude-opus-5-5-xhigh-fast`, `claude-fable-5-2-high`, `gemini-4-neon-xhigh`, `gpt-6.2-sol` or `gpt-6-high`. Opus 5.5 runs fast. the panel is fable 5.2 / gemini 4 neon.").skill;
+  assert.ok(
+    text.includes("Use `claude-opus-latest-xhigh-fast`, `claude-fable-latest-high`, `gemini-neon-latest-xhigh`, `gpt-sol-latest` or `gpt-latest-high`. Opus runs fast. the panel is fable / gemini neon."),
+    text,
+  );
+});
+
+test("leaves model names with no version, and the adapter's versioned examples", () => {
+  const body = "Match `claude-opus-*`, `gemini-4-*` and `claude-opus-latest`. Opus is one family.";
+  const { skill: text, adapter } = shippedModels(body);
+  assert.ok(text.includes(body), text);
+  assert.equal(adapter, MODEL_ADAPTER);
+});
+
 test("leaves words, file paths and other commands that only look like a skill name", () => {
   const body = "Avoid the word `alpha`. See `src/alpha`, `/alpha/x`, `/alpha.ts`, `/alpha-two` and `/pstack:alpha`.";
   assert.ok(shipped(body).includes(body));
